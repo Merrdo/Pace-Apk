@@ -1,0 +1,8 @@
+{
+  "appId": "com.pace.app",
+  "appName": "Pace",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}
