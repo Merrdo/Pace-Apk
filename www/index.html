@@ -4420,6 +4420,8 @@ html:not(.kmd) #sup .subody{padding:20px 24px 56px}
 .pnx .pnbt{display:block;width:100%;margin-top:8px;padding:16px;border:0;border-radius:22px;background:var(--fg);color:var(--bg);font:700 16px Inter,system-ui,sans-serif;cursor:pointer}
 .pnx .pnbt:disabled{opacity:.6}
 </style>
+<script>try{if(window.Capacitor)document.documentElement.classList.add("cap")}catch(e){}</script>
+<style id="cap-perf">html.cap *,html.cap *::before,html.cap *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}</style>
 </head>
 
 <body>
@@ -8364,7 +8366,7 @@ window.ddLessons=function(){return vis().map(function(l){return{g:l.g,n:l.n,c:l.
 (function(){
   /* Sürüm değişince eski servis çalışanı ve önbellek temizlenir: güncel dosya her zaman yüklenir */
   var BUILD="2026-12-05-push";
-  if(!("serviceWorker" in navigator)||location.protocol.indexOf("http")!==0)return;
+  if(window.Capacitor||!("serviceWorker" in navigator)||location.protocol.indexOf("http")!==0)return;
   var last=null;try{last=localStorage.getItem("dd-build")}catch(e){}
   var reg=function(){navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(r){try{r.update()}catch(e){}}).catch(function(){})};
   if(last===BUILD){reg();return}
