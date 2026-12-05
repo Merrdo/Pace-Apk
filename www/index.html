@@ -4420,8 +4420,6 @@ html:not(.kmd) #sup .subody{padding:20px 24px 56px}
 .pnx .pnbt{display:block;width:100%;margin-top:8px;padding:16px;border:0;border-radius:22px;background:var(--fg);color:var(--bg);font:700 16px Inter,system-ui,sans-serif;cursor:pointer}
 .pnx .pnbt:disabled{opacity:.6}
 </style>
-<script>try{if(window.Capacitor)document.documentElement.classList.add("cap")}catch(e){}</script>
-<style id="cap-perf">html.cap *,html.cap *::before,html.cap *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}</style>
 </head>
 
 <body>
@@ -13100,7 +13098,30 @@ function sync(force){
 
 /* ---------- OneSignal SDK ---------- */
 var OS=null,osP=null;
+/* ---------- Android (Capacitor) yerel bildirim: OneSignal Cordova eklentisi ---------- */
+var NAT=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()),NP=false,NX=null,nLast=null;
+function nPlug(){return (window.plugins&&window.plugins.OneSignal)||window.OneSignal||null}
+function nInit(){
+  if(NX)return NX;var O=nPlug();if(!O||!O.initialize||!O.Notifications)return null;
+  try{O.initialize(ONESIGNAL_APP_ID)}catch(e){return null}
+  NX=O;
+  try{O.Notifications.getPermissionAsync().then(function(v){NP=!!v;paintRow()},function(){})}catch(e){}
+  return O}
+function nBind(){
+  var O=nInit();if(!O)return;var s=session();
+  try{if(s){if(nLast!==s.uid){O.login(s.uid);nLast=s.uid}}else if(nLast){O.logout();nLast=null}}catch(e){}}
+function nEnable(){
+  P.on=1;saveP();paint();
+  var O=nInit();if(!O){fail("Bildirim eklentisi hazır değil, uygulamayı kapatıp tekrar aç");return}
+  paintStatus("İzin isteniyor…","");
+  Promise.resolve(O.Notifications.requestPermission(true)).then(function(ok){
+    NP=!!ok;
+    if(!ok){P.on=0;saveP();paint();return}
+    nBind();try{O.User.pushSubscription.optIn()}catch(e){}
+    sync(true);paint()
+  }).catch(function(e){fail("Bildirim açılamadı",e)})}
 function loadOS(){
+  if(NAT)return Promise.reject(new Error("native"));
   if(osP)return osP;
   osP=new Promise(function(res,rej){
     window.OneSignalDeferred=window.OneSignalDeferred||[];
@@ -13111,8 +13132,8 @@ function loadOS(){
     var s=document.createElement("script");s.src=SDK;s.defer=true;s.onerror=function(){osP=null;rej(new Error("OneSignal yüklenemedi"))};document.head.appendChild(s)});
   osP.catch(function(){osP=null});return osP}
 function supported(){return OS&&OS.Notifications.isPushSupported()}
-function perm(){try{if(typeof Notification!=="undefined"&&Notification.permission==="granted")return true}catch(e){}return OS?OS.Notifications.permission:false}
-function denied(){try{return typeof Notification!=="undefined"&&Notification.permission==="denied"}catch(e){return false}}
+function perm(){if(NAT)return NP;try{if(typeof Notification!=="undefined"&&Notification.permission==="granted")return true}catch(e){}return OS?OS.Notifications.permission:false}
+function denied(){if(NAT)return false;try{return typeof Notification!=="undefined"&&Notification.permission==="denied"}catch(e){return false}}
 function bind(){
   var s=session();if(!OS)return Promise.resolve();
   try{if(s){if(OS.User.externalId!==s.uid)return Promise.resolve(OS.login(s.uid)).catch(function(){})}else if(OS.User.externalId)return Promise.resolve(OS.logout()).catch(function(){})}catch(e){}
@@ -13123,6 +13144,7 @@ function standalone(){return window.navigator.standalone===true||(window.matchMe
 /* Açılışta: izin verilmişse aboneliği tazele (servis çalışanı sıfırlanınca abonelik düşer), kimliği bağla, listeyi eşitle */
 function boot(){
   if(!READY||!CFG||!P.on)return Promise.resolve();
+  if(NAT){nBind();sync(false);return Promise.resolve()}
   return loadOS().then(function(O){
     if(!supported())return;
     bind();
@@ -13170,6 +13192,7 @@ function fail(msg,e){
    Bu yuzden once tarayicinin kendi izin penceresi acilir, SDK yuklemesi izin verildikten SONRA yapilir. */
 function enable(){
   if(!READY||!CFG||!session()){paint();return}
+  if(NAT){nEnable();return}
   if(isIOS()&&!standalone()){paint();return}
   if(typeof Notification==="undefined"){paintStatus("Bu cihaz/tarayıcı bildirim izni vermiyor. iPhone/iPad'de uygulamayı Ana Ekrana ekleyip oradan aç.","bad");return}
   if(denied()){paint();return}
@@ -13187,6 +13210,7 @@ function enable(){
 function disable(){
   P.on=0;saveP();paint();
   sync(true);
+  if(NAT&&NX)try{NX.User.pushSubscription.optOut()}catch(e){}
   if(OS)try{OS.User.PushSubscription.optOut()}catch(e){}}
 function toggle(k){P[k]=P[k]?0:1;saveP();paint();sync(true)}
 function sendTest(n){
@@ -13223,8 +13247,9 @@ document.addEventListener("visibilitychange",function(){if(!document.hidden)boot
 window.addEventListener("online",function(){boot()});
 /* çıkış yapılırsa bu cihaz artık eski hesabın bildirimini almasın */
 var hadUser=!!session();
-setInterval(function(){var s=session();if(hadUser&&!s){hadUser=false;if(OS)try{OS.logout()}catch(e){};try{localStorage.removeItem(KH)}catch(e){}}else if(s&&!hadUser){hadUser=true;boot()}paintRow()},5000);
+setInterval(function(){var s=session();if(hadUser&&!s){hadUser=false;if(OS)try{OS.logout()}catch(e){};try{localStorage.removeItem(KH)}catch(e){}}else if(s&&!hadUser){hadUser=true;boot()}if(NAT&&P.on)nBind();paintRow()},5000);
 setTimeout(function(){paintRow();boot()},2500);
+if(NAT){var nt=0,ni=setInterval(function(){if(nInit()){clearInterval(ni);if(P.on)nBind();paintRow()}else if(++nt>40)clearInterval(ni)},500)}
 window.PacePush={sync:function(){return sync(true)},prefs:function(){return P},mount:mount};
 })();
 </script>

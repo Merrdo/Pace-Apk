@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "958423473050",
+    "project_id": "pace-77664",
+    "storage_bucket": "pace-77664.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:958423473050:android:e86b83b698cf4e14bc3823",
+        "android_client_info": {
+          "package_name": "com.pace.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBaTAUpGR4X2WRXnaiKfApWOE3YcM4MWSg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
