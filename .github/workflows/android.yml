@@ -28,6 +28,9 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Pace ikonunu yerleştir
+        run: cp -r resources/res/. android/app/src/main/res/
+
       - name: Sabit imza anahtarını yerleştir
         run: |
           mkdir -p ~/.android
